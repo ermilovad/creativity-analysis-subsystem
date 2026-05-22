@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}новая сессия{% endblock %}
+{% block body %}
+<div class="container">
+  <div class="card" style="max-width:680px">
+    <h1>новая сессия</h1>
+    <div id="msg" class="alert alert-danger" style="display:none"></div>
+    <div class="form-group">
+      <label>название сессии</label>
+      <input type="text" id="title" placeholder="напр. Тест Торренса">
+    </div>
+    <div class="form-group">
+      <label>survey_id (внешний идентификатор)</label>
+      <input type="number" id="survey_id" value="1" min="1">
+    </div>
+    <h2>вопросы</h2>
+    <div id="q-list"></div>
+    <button class="btn btn-outline mt" onclick="addQ()">+ вопрос</button>
+    <div class="flex mt" style="margin-top:24px">
+      <button class="btn btn-primary" onclick="submit()">создать</button>
+      <a href="/" class="btn btn-outline">отмена</a>
+    </div>
+  </div>
+</div>
+<script>
+let qCount = 0;
+function addQ() {
+  qCount++;
+  const d = document.createElement('div');
+  d.className = 'form-group';
+  d.style.background = '#f8f9ff';
+  d.style.padding = '12px';
+  d.style.borderRadius = '6px';
+  d.style.marginBottom = '10px';
+  d.innerHTML = `<label>вопрос ${qCount}</label>
+    <textarea rows="2" placeholder="текст вопроса..." class="q-text"></textarea>`;
+  document.getElementById('q-list').appendChild(d);
+}
+
+async function submit() {
+  const title = document.getElementById('title').value.trim();
+  const survey_id = parseInt(document.getElementById('survey_id').value);
+  if (!title) { showErr('укажите название'); return; }
+
+  const csrf = document.cookie.split(';').map(c => c.trim())
+    .find(c => c.startsWith('csrftoken='))?.split('=')[1] || '';
+  const h = { 'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest',
+              'X-CSRFToken': csrf };
+
+  const r = await fetch('/api/v1/sessions/', {
+    method: 'POST', headers: h, credentials: 'same-origin',
+    body: JSON.stringify({ title, survey_id })
+  });
+  if (!r.ok) { showErr('ошибка создания сессии'); return; }
+  const sess = await r.json();
+
+  const qtexts = [...document.querySelectorAll('.q-text')].map((el, i) => ({
+    text: el.value.trim(), order_num: i
+  })).filter(q => q.text);
+
+  for (const q of qtexts) {
+    await fetch(`/api/v1/sessions/${sess.id}/questions/`, {
+      method: 'POST', headers: h, credentials: 'same-origin',
+      body: JSON.stringify(q)
+    });
+  }
+  location.href = `/sessions/${sess.id}/`;
+}
+
+function showErr(msg) {
+  const el = document.getElementById('msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+</script>
+{% endblock %}

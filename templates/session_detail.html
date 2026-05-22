@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ session.title }}{% endblock %}
+{% block body %}
+<div class="container">
+  <div class="card">
+    <div class="flex-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="margin:0">{{ session.title }}</h1>
+        <span class="muted">статус: {{ session.status }}</span>
+      </div>
+      <div class="flex">
+        {% if session.status == 'active' %}
+        <button class="btn btn-danger btn-sm" onclick="closeSession()">закрыть сессию</button>
+        {% endif %}
+        <a href="/sessions/{{ session.id }}/analytics/" class="btn btn-outline btn-sm">аналитика</a>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>ссылка для испытуемых</label>
+      <div class="flex">
+        <input type="text" id="survey-link" value="{{ request.scheme }}://{{ request.get_host }}/survey/{{ session.id }}/" readonly>
+        <button class="btn btn-outline btn-sm" onclick="copyLink()">скопировать</button>
+      </div>
+    </div>
+
+    <div id="content">загрузка...</div>
+  </div>
+</div>
+
+<script>
+const sessId = '{{ session.id }}';
+
+function copyLink() {
+  navigator.clipboard.writeText(document.getElementById('survey-link').value);
+}
+
+async function closeSession() {
+  if (!confirm('закрыть сессию?')) return;
+  // PATCH через форму — заглушка (можно расширить API)
+  alert('реализуйте PATCH /api/v1/sessions/{id}/');
+}
+
+const _h = { 'X-Requested-With': 'XMLHttpRequest' };
+
+async function load() {
+  const r = await fetch(`/api/v1/sessions/${sessId}/`, { headers: _h, credentials: 'same-origin' });
+  if (!r.ok) { document.getElementById('content').textContent = 'ошибка загрузки'; return; }
+  const data = await r.json();
+  render(data);
+}
+
+function render(data) {
+  let html = `<p class="muted" style="margin-bottom:16px">вопросов: ${data.questions.length}</p>`;
+  for (const q of data.questions) {
+    html += `<div style="margin-bottom:20px">
+      <h2>вопрос: «${q.text}»</h2>
+      <table><thead><tr><th>испытуемый</th><th>оригинальность</th></tr></thead>
+      <tbody id="q-${q.id}"><tr><td colspan="2" class="muted">загрузка...</td></tr></tbody></table>
+      <a href="/sessions/${sessId}/analytics/?question_id=${q.id}" class="muted" style="font-size:12px">аналитика по вопросу →</a>
+    </div>`;
+  }
+  document.getElementById('content').innerHTML = html;
+  loadResponses(data.questions);
+}
+
+async function loadResponses(questions) {
+  for (const q of questions) {
+    const r = await fetch(`/api/v1/analytics/sessions/${sessId}/?question_id=${q.id}`,
+      { headers: _h, credentials: 'same-origin' });
+    if (!r.ok) continue;
+    const d = await r.json();
+    const tbody = document.getElementById(`q-${q.id}`);
+    if (!tbody) continue;
+    if (!d.table || !d.table.length) {
+      tbody.innerHTML = '<tr><td colspan="2" class="muted">нет ответов</td></tr>';
+      continue;
+    }
+    tbody.innerHTML = d.table.map(row =>
+      `<tr>
+        <td><a href="/sessions/${sessId}/profile/${row.respondent_id}/">${row.respondent_id}</a></td>
+        <td>${row.originality !== null ? Number(row.originality).toFixed(3) : '—'}</td>
+      </tr>`
+    ).join('');
+  }
+}
+
+load();
+setInterval(load, 10000);
+</script>
+{% endblock %}

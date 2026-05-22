@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}сессии — КреаПлатформа{% endblock %}
+{% block body %}
+<div class="container">
+  <div class="card">
+    <div class="flex-between" style="margin-bottom:20px">
+      <h1 style="margin:0">мои сессии</h1>
+      <a href="/sessions/new/" class="btn btn-primary">+ создать</a>
+    </div>
+    <form method="get" style="margin-bottom:18px">
+      <input type="text" name="q" value="{{ q }}" placeholder="поиск по названию..." style="max-width:320px">
+    </form>
+    {% if sessions %}
+    <table>
+      <thead>
+        <tr>
+          <th>название</th>
+          <th>статус</th>
+          <th>ответов</th>
+          <th>создана</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+        <tr style="cursor:pointer" onclick="location.href='/sessions/{{ s.id }}/'">
+          <td><strong>{{ s.title }}</strong></td>
+          <td>
+            <span class="badge {% if s.status == 'active' %}badge-active{% else %}badge-closed{% endif %}">
+              {{ s.status }}
+            </span>
+          </td>
+          <td>{{ s.questions.count }}</td>
+          <td class="muted">{{ s.created_at|date:"d.m.y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">нет сессий{% if q %} по запросу «{{ q }}»{% endif %}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

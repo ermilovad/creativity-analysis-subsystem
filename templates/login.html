@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>вход — КреаПлатформа</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f4f6fb; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.1); padding: 40px 44px; width: 360px; }
+  h1 { font-size: 20px; font-weight: 700; margin-bottom: 8px; color: #1a1a2e; }
+  p.sub { color: #888; font-size: 13px; margin-bottom: 28px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #444; }
+  input { width: 100%; padding: 9px 12px; border: 1px solid #d1d5de; border-radius: 6px; font-size: 14px; outline: none; margin-bottom: 16px; }
+  input:focus { border-color: #4361ee; }
+  button { width: 100%; padding: 10px; background: #4361ee; color: #fff; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  button:hover { background: #3451d1; }
+  .err { background: #fde8ee; color: #b5132a; padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>КреаПлатформа</h1>
+  <p class="sub">войдите в систему</p>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <label>логин</label>
+    <input type="text" name="username" autofocus>
+    <label>пароль</label>
+    <input type="password" name="password">
+    <button type="submit">войти</button>
+  </form>
+</div>
+</body>
+</html>

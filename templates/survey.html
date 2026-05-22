@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>анкета — {{ session.title }}</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f4f6fb; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.1); padding: 36px 40px; width: 560px; }
+  h1 { font-size: 18px; font-weight: 700; margin-bottom: 4px; color: #1a1a2e; }
+  .sub { color: #888; font-size: 13px; margin-bottom: 24px; }
+  .progress { height: 4px; background: #e8eaf0; border-radius: 2px; margin-bottom: 24px; }
+  .progress-bar { height: 4px; background: #4361ee; border-radius: 2px; transition: width .3s; }
+  #q-text { color: #888; font-size: 13px; margin-bottom: 8px; }
+  #q-body { font-size: 16px; font-weight: 600; margin-bottom: 16px; line-height: 1.5; }
+  textarea { width: 100%; padding: 10px 14px; border: 1px solid #d1d5de; border-radius: 6px; font-size: 14px; resize: vertical; outline: none; }
+  textarea:focus { border-color: #4361ee; }
+  .err { color: #b5132a; font-size: 13px; margin-top: 8px; min-height: 20px; }
+  button { margin-top: 20px; padding: 10px 28px; background: #4361ee; color: #fff; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  button:hover { background: #3451d1; }
+  button:disabled { opacity: .5; cursor: default; }
+  #done { text-align: center; }
+  #done h1 { font-size: 22px; margin-bottom: 12px; }
+  #done p { color: #666; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>{{ session.title }}</h1>
+  <p class="sub">анкета</p>
+  <div class="progress"><div class="progress-bar" id="pbar"></div></div>
+
+  <div id="q-block">
+    <p id="q-text"></p>
+    <p id="q-body"></p>
+    <textarea id="ans" rows="4" placeholder="введите ответ..."></textarea>
+    <div class="err" id="err"></div>
+    <button id="next-btn" onclick="nextQ()">далее</button>
+  </div>
+
+  <div id="done" style="display:none">
+    <h1>спасибо!</h1>
+    <p>ответы приняты</p>
+  </div>
+</div>
+
+<script>
+const questions = {{ questions_json|safe }};
+const sessionId = '{{ session.id }}';
+const respondentId = 'r-' + Math.random().toString(36).slice(2, 9);
+let idx = 0;
+
+function show() {
+  if (idx >= questions.length) {
+    document.getElementById('q-block').style.display = 'none';
+    document.getElementById('done').style.display = 'block';
+    return;
+  }
+  const q = questions[idx];
+  document.getElementById('q-text').textContent = `вопрос ${idx + 1} из ${questions.length}`;
+  document.getElementById('q-body').textContent = q.text;
+  document.getElementById('ans').value = '';
+  document.getElementById('err').textContent = '';
+  document.getElementById('pbar').style.width = (idx / questions.length * 100) + '%';
+}
+
+async function nextQ() {
+  const text = document.getElementById('ans').value.trim();
+  if (!text) { document.getElementById('err').textContent = 'введите ответ'; return; }
+  const btn = document.getElementById('next-btn');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/v1/responses/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question_id: questions[idx].id,
+        respondent_id: respondentId,
+        text
+      })
+    });
+    if (!r.ok) {
+      const d = await r.json();
+      document.getElementById('err').textContent = JSON.stringify(d);
+      return;
+    }
+    idx++;
+    show();
+  } catch(e) {
+    document.getElementById('err').textContent = 'ошибка сети';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+show();
+</script>
+</body>
+</html>

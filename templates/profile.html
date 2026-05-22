@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}профиль {{ respondent_id }}{% endblock %}
+{% block extra_head %}
+<style>
+  .metric-row { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f0f1f5; }
+  .metric-name { width:200px; font-size:13px; }
+  .metric-val { width:80px; font-weight:600; }
+  .metric-norm { width:100px; color:#666; font-size:13px; }
+  .metric-label { font-size:12px; padding:2px 8px; border-radius:12px; }
+  .label-high { background:#d4edda; color:#155724; }
+  .label-mid { background:#fff3cd; color:#856404; }
+  .label-low { background:#f8d7da; color:#721c24; }
+  .label-na { background:#e8eaf0; color:#666; }
+</style>
+{% endblock %}
+{% block body %}
+<div class="container">
+  <div class="flex" style="margin-bottom:16px">
+    <a href="/sessions/{{ session.id }}/analytics/">← назад к аналитике</a>
+  </div>
+
+  <div class="card">
+    <div class="flex-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="margin:0">испытуемый: {{ respondent_id }}</h1>
+        <span class="muted">сессия: {{ session.title }}</span>
+      </div>
+      <a href="/sessions/{{ session.id }}/profile/{{ respondent_id }}/export/" class="btn btn-outline btn-sm">экспорт CSV</a>
+    </div>
+
+    {% if items %}
+    {% with item=items.0 %}{% with m=item.metrics %}
+    <div style="display:flex;gap:32px;align-items:flex-start;margin-bottom:28px">
+      <div style="flex:1">
+        <h2>метрики</h2>
+        {% if m %}
+        <div class="metric-row">
+          <span class="metric-name">беглость</span>
+          <span class="metric-val">{{ m.fluency|default:"—" }}</span>
+          <span class="metric-norm">норм: {{ m.fluency_norm|floatformat:2|default:"—" }}</span>
+          <span class="metric-label {% if item.labels.fluency == 'выше среднего' %}label-high{% elif item.labels.fluency == 'около среднего' %}label-mid{% elif item.labels.fluency == 'ниже среднего' %}label-low{% else %}label-na{% endif %}">{{ item.labels.fluency }}</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">оригинальность</span>
+          <span class="metric-val">{{ m.originality|floatformat:3|default:"—" }}</span>
+          <span class="metric-norm">норм: {{ m.originality_norm|floatformat:2|default:"—" }}</span>
+          <span class="metric-label {% if item.labels.originality == 'выше среднего' %}label-high{% elif item.labels.originality == 'около среднего' %}label-mid{% elif item.labels.originality == 'ниже среднего' %}label-low{% else %}label-na{% endif %}">{{ item.labels.originality }}</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">лекс. разнообразие</span>
+          <span class="metric-val">{{ m.lexical_diversity|floatformat:1|default:"—" }}</span>
+          <span class="metric-norm">норм: {{ m.lexical_diversity_norm|floatformat:2|default:"—" }}</span>
+          <span class="metric-label {% if item.labels.lexical_diversity == 'выше среднего' %}label-high{% elif item.labels.lexical_diversity == 'около среднего' %}label-mid{% elif item.labels.lexical_diversity == 'ниже среднего' %}label-low{% else %}label-na{% endif %}">{{ item.labels.lexical_diversity }}</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">гибкость</span>
+          <span class="metric-val">{{ m.thematic_flexibility|default:"—" }}</span>
+          <span class="metric-norm">норм: {{ m.thematic_flexibility_norm|floatformat:2|default:"—" }}</span>
+          <span class="metric-label {% if item.labels.thematic_flexibility == 'выше среднего' %}label-high{% elif item.labels.thematic_flexibility == 'около среднего' %}label-mid{% elif item.labels.thematic_flexibility == 'ниже среднего' %}label-low{% else %}label-na{% endif %}">{{ item.labels.thematic_flexibility }}</span>
+        </div>
+        {% else %}
+        <p class="muted">метрики не рассчитаны</p>
+        {% endif %}
+      </div>
+
+      {% if radar_svg %}
+      <div>
+        <h2>профиль</h2>
+        <svg width="200" height="200" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="80" fill="none" stroke="#e8eaf0" stroke-width="1"/>
+          <circle cx="100" cy="100" r="53" fill="none" stroke="#e8eaf0" stroke-width="1"/>
+          <circle cx="100" cy="100" r="27" fill="none" stroke="#e8eaf0" stroke-width="1"/>
+          <line x1="100" y1="20" x2="100" y2="180" stroke="#e8eaf0"/>
+          <line x1="20" y1="100" x2="180" y2="100" stroke="#e8eaf0"/>
+          <text x="102" y="18" font-size="10" fill="#888">беглость</text>
+          <text x="162" y="104" font-size="10" fill="#888">ориг.</text>
+          <text x="55" y="187" font-size="10" fill="#888">лекс.</text>
+          <text x="12" y="104" font-size="10" fill="#888">гибк.</text>
+          <polygon points="{{ radar_svg }}"
+            fill="rgba(67,97,238,0.25)" stroke="#4361ee" stroke-width="2"/>
+        </svg>
+      </div>
+      {% endif %}
+    </div>
+    {% endwith %}{% endwith %}
+
+    <h2>ответы испытуемого</h2>
+    {% for item in items %}
+    <div style="margin-bottom:24px;padding:16px;background:#f8f9ff;border-radius:8px">
+      <p style="font-weight:600;margin-bottom:8px">{{ forloop.counter }}. {{ item.question }}</p>
+      <p style="margin-bottom:10px;line-height:1.6">{{ item.text }}</p>
+      {% if item.warning %}
+      <p class="warn">⚠ {{ item.warning }}</p>
+      {% endif %}
+      {% if item.lems %}
+      <p class="muted">леммы: {{ item.lems|join:", " }}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    {% else %}
+    <p class="muted">нет ответов для этого испытуемого</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

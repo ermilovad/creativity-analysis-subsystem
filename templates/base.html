@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}КреаПлатформа{% endblock %}</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; color: #1a1a2e; background: #f4f6fb; min-height: 100vh; }
+  a { color: #4361ee; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header { background: #1a1a2e; color: #fff; padding: 0 24px; display: flex; align-items: center; height: 52px; }
+  header .logo { font-weight: 700; font-size: 17px; letter-spacing: .5px; flex: 1; }
+  header .user { font-size: 13px; opacity: .75; margin-right: 16px; }
+  header a.logout { color: #f72585; font-size: 13px; }
+  .container { max-width: 1100px; margin: 32px auto; padding: 0 20px; }
+  .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.07); padding: 28px 32px; margin-bottom: 24px; }
+  h1 { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+  h2 { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 8px 12px; font-size: 12px; color: #666; border-bottom: 2px solid #e8eaf0; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f0f1f5; }
+  tr:hover td { background: #f8f9ff; }
+  .btn { display: inline-block; padding: 8px 18px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: background .15s; }
+  .btn-primary { background: #4361ee; color: #fff; }
+  .btn-primary:hover { background: #3451d1; }
+  .btn-sm { padding: 4px 12px; font-size: 12px; }
+  .btn-danger { background: #f72585; color: #fff; }
+  .btn-outline { background: transparent; border: 1px solid #4361ee; color: #4361ee; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-active { background: #d4edda; color: #155724; }
+  .badge-closed { background: #f8d7da; color: #721c24; }
+  input[type=text], input[type=password], textarea, select {
+    width: 100%; padding: 8px 12px; border: 1px solid #d1d5de; border-radius: 6px;
+    font-size: 14px; outline: none; transition: border .15s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: #4361ee; }
+  .form-group { margin-bottom: 16px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #444; }
+  .alert { padding: 10px 16px; border-radius: 6px; margin-bottom: 16px; font-size: 13px; }
+  .alert-danger { background: #fde8ee; color: #b5132a; }
+  .flex { display: flex; align-items: center; gap: 12px; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+  .mt { margin-top: 16px; }
+  .muted { color: #888; font-size: 12px; }
+  .warn { color: #e07b00; font-size: 12px; }
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+{% if user.is_authenticated %}
+<header>
+  <span class="logo">КреаПлатформа</span>
+  <span class="user">{{ user.username }}</span>
+  <a class="logout" href="/logout/">выход</a>
+</header>
+{% endif %}
+{% block body %}{% endblock %}
+</body>
+</html>

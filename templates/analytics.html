@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}аналитика — {{ session.title }}{% endblock %}
+{% block body %}
+<div class="container">
+  <div class="flex-between" style="margin-bottom:16px">
+    <a href="/sessions/{{ session.id }}/">← к сессии</a>
+    <a href="/api/v1/analytics/sessions/{{ session.id }}/export/?question_id={{ selected_q }}" class="btn btn-outline btn-sm">экспорт CSV</a>
+  </div>
+  <div class="card">
+    <div class="flex-between" style="margin-bottom:20px">
+      <h1 style="margin:0">групповая аналитика — {{ session.title }}</h1>
+    </div>
+
+    <form method="get" style="margin-bottom:20px">
+      <div class="flex">
+        <select name="question_id" onchange="this.form.submit()" style="max-width:400px">
+          <option value="">все вопросы</option>
+          {% for q in questions %}
+          <option value="{{ q.id }}" {% if selected_q == q.id|stringformat:"s" %}selected{% endif %}>{{ q.text|truncatechars:60 }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </form>
+
+    <h2>распределение метрик</h2>
+    <div style="margin-bottom:20px">
+      {% for key, label in stats_labels %}
+      {% with st=stats|dictsort:key %}
+      {% endwith %}
+      {% endfor %}
+
+      {% with st=stats.originality %}
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <span style="width:160px;font-size:13px">оригинальность</span>
+        <svg width="{{ st.bar|default:0 }}0" height="14" style="min-width:20px">
+          <rect width="{{ st.bar|default:0 }}0" height="14" rx="3" fill="#4361ee"/>
+        </svg>
+        <span class="muted">среднее: {{ st.mean|default:"—" }}</span>
+      </div>
+      {% endwith %}
+
+      {% with st=stats.fluency %}
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <span style="width:160px;font-size:13px">беглость</span>
+        <svg width="{{ st.bar|default:0 }}0" height="14" style="min-width:20px">
+          <rect width="{{ st.bar|default:0 }}0" height="14" rx="3" fill="#7209b7"/>
+        </svg>
+        <span class="muted">среднее: {{ st.mean|default:"—" }}</span>
+      </div>
+      {% endwith %}
+
+      {% with st=stats.lexical_diversity %}
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <span style="width:160px;font-size:13px">лекс. разнообразие</span>
+        <svg width="{{ st.bar|default:0 }}0" height="14" style="min-width:20px">
+          <rect width="{{ st.bar|default:0 }}0" height="14" rx="3" fill="#3a86ff"/>
+        </svg>
+        <span class="muted">среднее: {{ st.mean|default:"—" }}</span>
+      </div>
+      {% endwith %}
+
+      {% with st=stats.thematic_flexibility %}
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <span style="width:160px;font-size:13px">гибкость</span>
+        <svg width="{{ st.bar|default:0 }}0" height="14" style="min-width:20px">
+          <rect width="{{ st.bar|default:0 }}0" height="14" rx="3" fill="#f72585"/>
+        </svg>
+        <span class="muted">среднее: {{ st.mean|default:"—" }}</span>
+      </div>
+      {% endwith %}
+    </div>
+
+    {% if outliers %}
+    <h2>выбросы (оригинальность &gt; Q3 + 1.5·IQR)</h2>
+    <ul style="list-style:none;margin-bottom:20px">
+      {% for o in outliers %}
+      <li style="padding:6px 0;border-bottom:1px solid #f0f1f5">
+        <a href="/sessions/{{ session.id }}/profile/{{ o.response.respondent_id }}/">{{ o.response.respondent_id }}</a>
+        → {{ o.originality|floatformat:3 }}
+        <a href="/sessions/{{ session.id }}/profile/{{ o.response.respondent_id }}/" class="muted" style="margin-left:8px">[перейти к профилю]</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <h2>сводная таблица</h2>
+    {% if table %}
+    <table>
+      <thead>
+        <tr>
+          <th>испытуемый</th>
+          <th>беглость</th>
+          <th>лекс. разн.</th>
+          <th>оригинальность</th>
+          <th>гибкость</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in table %}
+        <tr>
+          <td>{{ m.response.respondent_id }}</td>
+          <td>{{ m.fluency|default:"—" }}</td>
+          <td>{{ m.lexical_diversity|floatformat:1|default:"—" }}</td>
+          <td>{{ m.originality|floatformat:3|default:"—" }}</td>
+          <td>{{ m.thematic_flexibility|default:"—" }}</td>
+          <td><a href="/sessions/{{ session.id }}/profile/{{ m.response.respondent_id }}/" class="muted">профиль →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">нет данных</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
